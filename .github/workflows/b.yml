@@ -1,0 +1,27 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o *.zip
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - run: |
+          mkdir -p Ledger/app/src/main/res/font
+          for f in Regular Medium Bold; do
+            l=$(echo "$f" | tr A-Z a-z)
+            curl -fSL "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-$f.ttf" -o "Ledger/app/src/main/res/font/vazirmatn_$l.ttf" || cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf "Ledger/app/src/main/res/font/vazirmatn_$l.ttf"
+          done
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - working-directory: Ledger
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ledger-APK
+          path: Ledger/app/build/outputs/apk/debug/app-debug.apk
